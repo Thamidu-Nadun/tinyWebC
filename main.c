@@ -4,24 +4,97 @@
 #include <arpa/inet.h>
 #include <string.h>
 
+#define ROOT_DIR "./public"
 
-char HEADER[] = "HTTP/1.1 200 OK\r\nUser-Agent: MyServer\r\n";;
+int send_response(int clientfd, const int status_t, const char* status_msg, const char* content_t, const char* body) {
 
-int send_response(int clientfd, const char* content_t, const char* body) {
-    char response[1024];
-    snprintf(response, sizeof(response),
-    "%sContent-Length: %zu\r\n"
+    char HEADER[256];
+    snprintf(HEADER, sizeof(HEADER),
+    "HTTP/1.1 %d %s\r\n",
+    status_t, status_msg);
+
+    size_t size_alloc = strlen(HEADER) + strlen(body) + 200;
+    char* response = malloc(size_alloc);
+    if (!response) {
+        perror("malloc");
+        return -1;
+    }
+
+    snprintf(response, size_alloc,
+    "%s"
     "Content-Type: %s\r\n"
+    "Content-Length: %zu\r\n"
+    "Connection: close\r\n"
     "\r\n"
     "%s",
-    HEADER, strlen(body), content_t, body);
+    HEADER, content_t, strlen(body), body);
 
-    write(clientfd, response, strlen(response));
+    int sent_n = send(clientfd, response, strlen(response), 0);
+    if (sent_n < 0) {
+        perror("send");
+        free(response);
+        return -1;
+    }
+    free(response);
     return 0;
+}
+
+void serve_file(int clientfd, const char* path){
+    size_t path_alloc = strlen(ROOT_DIR) + strlen(path) + 20;
+    char* full_path = malloc(path_alloc);
+    if (!full_path) {
+        perror("malloc");
+        send_response(clientfd, 500, "Internal Server Error", "text/plain", "Server error");
+        return;
+    }
+
+    if (strcmp(path, "/") == 0) {
+        snprintf(full_path, path_alloc, "%s/index.html", ROOT_DIR);
+    } else {
+        snprintf(full_path, path_alloc, "%s%s", ROOT_DIR, path);
+    }
+
+    FILE* file = fopen(full_path, "rb");
+    if (!file) {
+        perror("fopen");
+        free(full_path);
+        send_response(clientfd, 404, "Not Found", "text/plain", "File not found");
+        return;
+    }
+
+    fseek(file, 0, SEEK_END);
+    long file_size = ftell(file);
+    rewind(file);
+
+    // send header
+    char header[256];
+
+    int header_len = snprintf(header, sizeof(header),
+    "HTTP/1.1 200 OK\r\n"
+    "Content-Type: text/html\r\n"
+    "Content-Length: %ld\r\n"
+    "Connection: close\r\n"
+    "\r\n",
+    file_size);
+    send(clientfd, header, header_len, 0);
+
+    char buffer[4096];
+    size_t bytesRead;
+    while ((bytesRead = fread(buffer, 1, sizeof(buffer), file)) > 0) {
+        if (send(clientfd, buffer, bytesRead, 0) < 0) {
+            perror("send");
+            break;
+        }
+    }
+    fclose(file);
+    free(full_path);
+    return;
 }
 
 int main(){
     struct sockaddr_in srv;
+    memset(&srv, 0, sizeof(srv));
+
     srv.sin_family = AF_INET;
     srv.sin_port = htons(8080);
     srv.sin_addr.s_addr = INADDR_ANY;
@@ -64,8 +137,15 @@ int main(){
             buffer[bytesRead] = '\0';
             printf("Received request:\n%s\n", buffer);
 
-            char body[] = "<html><body><h1>Hello, World!</h1></body></html>";
-            send_response(clientfd, "text/html", body);
+
+            char method[16], path[256];
+            sscanf(buffer, "%s %s", method, path);
+            printf("Method: %s, Path: %s\n", method, path);
+            if (strcmp(method, "GET") == 0) {
+                serve_file(clientfd, path);
+            } else {
+                send_response(clientfd, 405, "Method Not Allowed", "text/plain", "Only GET method is supported");
+            }
 
             close(clientfd);
             exit(0);
