@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include <bits/getopt_core.h>
 #include "utils/filehelper.c"
 
 #define ROOT_DIR "./public"
@@ -93,12 +94,31 @@ void serve_file(int clientfd, const char* path){
     return;
 }
 
-int main(){
+int main(int argc, char* argv[]) {
     struct sockaddr_in srv;
     memset(&srv, 0, sizeof(srv));
 
+    int opt;
+    int port;
+    while ((opt = getopt(argc, argv, "p:")) != -1)
+    {
+        switch (opt) {
+            case 'p':
+                port = atoi(optarg);
+                break;
+            default:
+                fprintf(stderr, "Usage: %s [-p port]\n", argv[0]);
+                return 1;
+        }
+    }
+    
+    if (port <= 0 || port > 65535) {
+        fprintf(stderr, "Invalid port number: %d\n", port);
+        exit(EXIT_FAILURE);
+    }
+
     srv.sin_family = AF_INET;
-    srv.sin_port = htons(8080);
+    srv.sin_port = htons(port);
     srv.sin_addr.s_addr = INADDR_ANY;
 
     int sockfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
