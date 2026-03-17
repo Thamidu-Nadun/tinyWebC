@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include "utils/filehelper.c"
 
 #define ROOT_DIR "./public"
 
@@ -68,13 +69,14 @@ void serve_file(int clientfd, const char* path){
 
     // send header
     char header[256];
-
+    const char* mime_type = get_mime_type(full_path); 
     int header_len = snprintf(header, sizeof(header),
     "HTTP/1.1 200 OK\r\n"
-    "Content-Type: text/html\r\n"
+    "Content-Type: %s\r\n"
     "Content-Length: %ld\r\n"
     "Connection: close\r\n"
     "\r\n",
+    mime_type,
     file_size);
     send(clientfd, header, header_len, 0);
 
