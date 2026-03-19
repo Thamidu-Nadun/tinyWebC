@@ -1,8 +1,10 @@
 # 🚀 Web Server From Scratch
 
-> A lightweight HTTP web server built in C from the ground up. Perfect for learning how web servers work under the hood!
+> This is a lightweight HTTP web server built in C from the ground up. If you want to learn how web servers work under the hood this is the resource that you're looking for!
 
 ## ✨ Features
+
+Currently this server support multiple features such as,
 
 - 📁 **Serve Static Files** — Effortlessly serve HTML, CSS, JavaScript, images, and more
 - 🎯 **MIME Type Support** — Automatic content-type detection for proper file rendering
@@ -10,23 +12,12 @@
 - 💻 **Lightweight** — Minimal dependencies, pure C implementation
 - 🔧 **Easy to Use** — Simple command-line interface with intuitive options
 
-## 🎯 What This Project Does
-
-This is an HTTP web server implementation that demonstrates core networking concepts and server architecture. It listens for incoming HTTP requests, serves files from the `public/` directory, and responds with proper HTTP headers and MIME types.
-
-**Perfect for:**
-
-- Learning how HTTP servers work at the socket level
-- Understanding request/response handling
-- Exploring file I/O with network operations
-- Building a foundation for more advanced server projects
-
 ## 🚀 Quick Start
 
 ### Prerequisites
 
 - GCC compiler
-- Linux/Unix environment (uses POSIX socket APIs)
+- Linux/Unix environment (uses POSIX.1)
 
 ### Building
 
@@ -37,17 +28,13 @@ gcc -o web_server main.c
 ### Running
 
 ```bash
-# Default port (8080)
-./web_server
-
-# Custom port
 ./web_server -p 3000
 ```
 
 Then open your browser and visit:
 
 ```
-http://localhost:8080
+http://localhost:3000
 ```
 
 ## 📂 Project Structure
@@ -65,7 +52,7 @@ web_server/
 
 ## 🔍 How It Works
 
-1. **Server Setup** — Binds to a socket and listens for incoming TCP connections
+1. **Server Setup** — Binds to a TCP socket and listens for incoming connections
 2. **Request Parsing** — Reads HTTP requests from clients
 3. **File Serving** — Locates requested files in the `public/` directory
 4. **MIME Detection** — Automatically detects file type and sets correct content-type headers
@@ -99,19 +86,9 @@ Start your server on any port with the `-p` flag:
 - **String Manipulation** — Parsing HTTP requests and building responses
 - **Memory Management** — Efficient allocation and cleanup
 
-## 💡 Learning Value
-
-This project is an excellent resource for understanding:
-
-- How web servers handle multiple (sequential) client requests
-- HTTP protocol basics (headers, status codes, content types)
-- File system operations and path handling
-- Network socket programming in C
-- Request routing and response generation
-
 ## 🤝 Contributing
 
-Feel free to extend this project! Some ideas:
+I'll add these features later but you are feel free to extend this project! Some ideas such as:
 
 - Add support for multiple concurrent clients (threading)
 - Implement POST request handling
